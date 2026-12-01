@@ -1,0 +1,14 @@
+# Environment & secrets
+.env
+
+# Local database & large datasets
+data/*.db
+data/*.sqlite
+data/*.csv
+
+# Python caches & virtual environments
+__pycache__/
+*.py[cod]
+venv/
+.venv/
+.pytest_cache/

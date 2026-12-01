@@ -1,0 +1,517 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CardGuard — Fraud &amp; Cyber Risk Console</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}?v=3" />
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar">
+      <div>
+        <div class="brand">
+          <div class="brand-mark">CG</div>
+          <div>
+            <div class="brand-name">CardGuard</div>
+            <div class="brand-sub">Fraud &amp; Cyber Ops</div>
+          </div>
+        </div>
+
+        <nav class="nav-list" aria-label="Primary">
+          <button type="button" class="nav-btn active" data-view="screening">
+            <span>Live Screening</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="queue">
+            <span>Case Queue</span>
+            <span class="nav-badge" id="pendingBadge">0</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="batch">
+            <span>Batch CSV</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="security">
+            <span>Security &amp; Audit</span>
+          </button>
+          <button type="button" class="nav-btn" data-view="settings">
+            <span>Policy Rules</span>
+          </button>
+        </nav>
+      </div>
+
+      <div>
+        <div class="operator-box">
+          <label for="operatorName">Active Operator</label>
+          <input type="text" id="operatorName" value="analyst@local" maxlength="64" />
+          <label for="operatorRole">Access Role</label>
+          <select id="operatorRole">
+            <option value="SOC Analyst">SOC Analyst</option>
+            <option value="Senior Fraud Lead">Senior Fraud Lead</option>
+            <option value="Read-Only Auditor">Read-Only Auditor</option>
+          </select>
+          <div id="roleSummary" style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
+            Screen &amp; review flagged cases
+          </div>
+        </div>
+
+        <div class="sidebar-status">
+          <div class="status-row">
+            <span>Risk Engine</span>
+            <span class="status-dot" id="modelStatus"><span class="dot"></span>Checking</span>
+          </div>
+          <div class="status-row">
+            <span>Protection</span>
+            <span class="status-dot" id="protectionStatus"><span class="dot"></span>Active</span>
+          </div>
+        </div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <div class="topbar-title">
+          <h1 id="pageTitle">Live Transaction Screening</h1>
+          <p id="pageSubtitle">Hybrid ML scoring + cybersecurity telemetry &amp; velocity detection</p>
+        </div>
+        <div class="topbar-actions">
+          <button type="button" class="btn btn-sm" id="seedDemoBtn">Populate Demo Cases</button>
+          <button type="button" class="btn btn-sm" id="refreshAllBtn">Refresh</button>
+        </div>
+      </header>
+
+      <main class="content">
+        <div id="globalAlert" class="alert" role="alert"></div>
+
+        <!-- KPI Strip -->
+        <section class="kpi-grid" aria-label="Summary metrics">
+          <div class="kpi-card">
+            <div class="kpi-label">Screened Transactions</div>
+            <div class="kpi-value" id="kpiTotal">0</div>
+            <div class="kpi-sub" id="kpiAvgRisk">Avg score: 0.0%</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">High Risk / Blocked</div>
+            <div class="kpi-value" id="kpiHigh">0</div>
+            <div class="kpi-sub" id="kpiConfirmed">Confirmed fraud: 0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Pending Analyst Review</div>
+            <div class="kpi-value" id="kpiPending">0</div>
+            <div class="kpi-sub" id="kpiCyberAlerts">Cyber alerts: 0</div>
+          </div>
+          <div class="kpi-card">
+            <div class="kpi-label">Flagged Exposure</div>
+            <div class="kpi-value" id="kpiVolume">₹0.00</div>
+            <div class="kpi-sub">Review + blocked amount</div>
+          </div>
+        </section>
+
+        <!-- View 1: Live Screening -->
+        <section id="view-screening" class="view active">
+          <div class="two-col">
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Transaction &amp; Telemetry Input</h2>
+                  <p class="panel-sub">Combines Random Forest scoring with IP, geo, device &amp; velocity rules</p>
+                </div>
+                <div class="preset-row">
+                  <button type="button" class="btn btn-sm" data-preset="legit">Legit Sample</button>
+                  <button type="button" class="btn btn-sm" data-preset="ato">ATO / VPN Sample</button>
+                  <button type="button" class="btn btn-sm" data-preset="fraud">ML Fraud Sample</button>
+                </div>
+              </div>
+
+              <form id="screenForm" novalidate>
+                <div class="form-grid-3">
+                  <div class="field">
+                    <label for="merchant">Merchant</label>
+                    <input type="text" id="merchant" name="merchant" value="Third Wave Coffee" maxlength="80" />
+                  </div>
+                  <div class="field">
+                    <label for="channel">Channel</label>
+                    <select id="channel" name="channel">
+                      <option value="Online">Online</option>
+                      <option value="POS">POS</option>
+                      <option value="ATM">ATM</option>
+                      <option value="Wire / Transfer">Wire / Transfer</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="card_last4">Card Last 4</label>
+                    <input type="text" id="card_last4" name="card_last4" value="4242" maxlength="4" pattern="\d{4}" />
+                  </div>
+                </div>
+
+                <div class="form-grid" style="margin-top: 12px;">
+                  <div class="field">
+                    <label for="Amount">Amount (INR ₹)</label>
+                    <input type="number" id="Amount" name="Amount" step="0.01" min="0" value="420.00" required />
+                  </div>
+                  <div class="field">
+                    <label for="Time">Time (seconds elapsed)</label>
+                    <input type="number" id="Time" name="Time" step="any" min="0" value="3600" required />
+                  </div>
+                </div>
+
+                <div class="section-divider">Cybersecurity &amp; Network Telemetry</div>
+
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="ip_address">Source IP Address</label>
+                    <input type="text" id="ip_address" name="ip_address" value="103.21.124.88" />
+                  </div>
+                  <div class="field">
+                    <label for="failed_attempts_1h">Failed Auth / CVV (1h)</label>
+                    <input type="number" id="failed_attempts_1h" name="failed_attempts_1h" min="0" max="1000" value="0" />
+                  </div>
+                  <div class="field">
+                    <label for="country">IP Geolocation (2-letter)</label>
+                    <input type="text" id="country" name="country" value="IN" maxlength="2" />
+                  </div>
+                  <div class="field">
+                    <label for="billing_country">Card Billing Country</label>
+                    <input type="text" id="billing_country" name="billing_country" value="IN" maxlength="2" />
+                  </div>
+                </div>
+
+                <div class="checkbox-row">
+                  <label class="check-label">
+                    <input type="checkbox" id="is_vpn_or_tor" name="is_vpn_or_tor" />
+                    VPN / Tor Exit Node Detected
+                  </label>
+                  <label class="check-label">
+                    <input type="checkbox" id="is_new_device" name="is_new_device" />
+                    Unrecognized Device Fingerprint
+                  </label>
+                </div>
+
+                <details class="pca-box">
+                  <summary>PCA Feature Vector (V1 – V28, optional, defaults to 0)</summary>
+                  <div class="form-grid-4" id="featureGrid"></div>
+                </details>
+
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary write-action" id="screenSubmitBtn">Run Risk Check</button>
+                  <button type="button" class="btn" id="screenResetBtn">Reset</button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h2 class="panel-title">Hybrid Risk Assessment</h2>
+                  <p class="panel-sub">Unified ML + Cybersecurity policy decision &amp; explainability</p>
+                </div>
+                <span class="mono" id="resultRef" style="font-size: 12px; color: var(--text-muted);"></span>
+              </div>
+
+              <div id="resultEmpty" class="empty-state">
+                Submit a transaction on the left to inspect its ML probability, triggered cybersecurity rules, and automated decision.
+              </div>
+
+              <div id="resultContent" style="display: none;">
+                <div class="score-header">
+                  <div>
+                    <div class="kpi-label">Combined Risk Score</div>
+                    <div class="score-number num" id="resultPercent">0.0%</div>
+                    <div class="score-breakdown num" id="resultSubScores">ML: 0.0% · Cyber: 0.0%</div>
+                  </div>
+                  <span id="resultDecisionBadge" class="badge">Approve</span>
+                </div>
+
+                <div class="meter">
+                  <div id="resultMeterFill" class="meter-fill low"></div>
+                </div>
+                <div class="panel-sub" id="resultThresholdNote"></div>
+
+                <div class="meta-strip">
+                  <div><span>Merchant</span><strong id="resMerchant">—</strong></div>
+                  <div><span>Channel / Card</span><strong id="resChannelCard">—</strong></div>
+                  <div><span>IP / Geo</span><strong class="mono" id="resIpGeo">—</strong></div>
+                </div>
+
+                <h3 style="font-size: 13px; font-weight: 600; margin: 14px 0 8px;">Triggered Cybersecurity Rules</h3>
+                <div id="triggeredRulesBox" class="rule-list"></div>
+
+                <h3 style="font-size: 13px; font-weight: 600; margin: 14px 0 8px;">Top ML Feature Signals</h3>
+                <div class="table-wrap">
+                  <table>
+                    <thead>
+                      <tr>
+                        <th>Feature</th>
+                        <th>Input Value</th>
+                        <th>Z-Score</th>
+                        <th>Signal Impact</th>
+                      </tr>
+                    </thead>
+                    <tbody id="signalsBody"></tbody>
+                  </table>
+                </div>
+
+                <div class="form-actions" style="margin-top: 14px;">
+                  <button type="button" class="btn btn-sm write-action" id="quickConfirmFraudBtn">Confirm Fraud</button>
+                  <button type="button" class="btn btn-sm write-action" id="quickMarkSafeBtn">Mark Legitimate</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 2: Case Queue -->
+        <section id="view-queue" class="view">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Transaction History &amp; Review Queue</h2>
+                <p class="panel-sub">
+                  <strong>Auto Decision</strong> (Approve / Manual Review / Block) is assigned automatically by the risk score;
+                  use <strong>Inspect</strong> to update <strong>Analyst Status</strong>.
+                </p>
+              </div>
+              <button type="button" class="btn btn-danger btn-sm" id="clearQueueBtn" style="display: none;">Clear History</button>
+            </div>
+
+            <div class="table-controls">
+              <input type="search" id="searchInput" class="field-input" placeholder="Search by reference ID, merchant, card last 4, or IP..." style="padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;" />
+              <select id="filterRisk" style="padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;">
+                <option value="all">All Risk Levels</option>
+                <option value="high">High Risk</option>
+                <option value="medium">Medium Risk</option>
+                <option value="low">Low Risk</option>
+              </select>
+              <select id="filterStatus" style="padding: 8px 10px; border: 1px solid var(--border); border-radius: 6px;">
+                <option value="all">All Analyst Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="confirmed_fraud">Confirmed Fraud</option>
+                <option value="false_positive">False Positive</option>
+              </select>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Reference</th>
+                    <th>Timestamp (UTC)</th>
+                    <th>Merchant</th>
+                    <th>IP / Geo</th>
+                    <th>Card</th>
+                    <th>Amount</th>
+                    <th>Risk Score</th>
+                    <th>Auto Decision</th>
+                    <th>Analyst Status</th>
+                    <th>Actions</th>
+                  </tr>
+                </thead>
+                <tbody id="queueBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 3: Batch CSV -->
+        <section id="view-batch" class="view">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Batch CSV Screening</h2>
+                <p class="panel-sub">Screen a spreadsheet (.csv) of multiple transactions in one click (up to 500 rows)</p>
+              </div>
+              <a class="btn btn-sm" href="/api/sample-csv">Download Sample CSV</a>
+            </div>
+
+            <div class="meta-strip" style="margin-top: 0; margin-bottom: 16px;">
+              <div>
+                <span>Step 1 · What is CSV?</span>
+                <strong>A table file (like Excel) where each row is one transaction. Click "Download Sample CSV" to get a ready-made file.</strong>
+              </div>
+              <div>
+                <span>Step 2 · Upload File</span>
+                <strong>Click "Choose file" below and select your .csv file (columns: merchant, channel, card_last4, Amount, Time, V1–V28).</strong>
+              </div>
+              <div>
+                <span>Step 3 · Review Results</span>
+                <strong>Click "Screen Batch" — every transaction is scored automatically and added to the Case Queue.</strong>
+              </div>
+            </div>
+
+            <form id="batchForm" class="upload-box">
+              <div>
+                <label for="csvFile" style="font-weight: 600; display: block; margin-bottom: 4px;">Select CSV file</label>
+                <input type="file" id="csvFile" name="file" accept=".csv,text/csv" required />
+              </div>
+              <button type="submit" class="btn btn-primary write-action" id="batchSubmitBtn">Screen Batch</button>
+            </form>
+
+            <div id="batchResults" style="display: none; margin-top: 20px;">
+              <div class="kpi-grid" style="margin-bottom: 14px;">
+                <div class="kpi-card">
+                  <div class="kpi-label">Rows Screened</div>
+                  <div class="kpi-value" id="batchTotal">0</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">High Risk</div>
+                  <div class="kpi-value" id="batchHigh">0</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">Manual Review</div>
+                  <div class="kpi-value" id="batchMed">0</div>
+                </div>
+                <div class="kpi-card">
+                  <div class="kpi-label">Approved</div>
+                  <div class="kpi-value" id="batchLow">0</div>
+                </div>
+              </div>
+
+              <div class="table-wrap">
+                <table>
+                  <thead>
+                    <tr>
+                      <th>Reference</th>
+                      <th>Merchant</th>
+                      <th>IP / Geo</th>
+                      <th>Amount</th>
+                      <th>Risk Score</th>
+                      <th>Auto Decision</th>
+                    </tr>
+                  </thead>
+                  <tbody id="batchBody"></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 4: Security & Audit -->
+        <section id="view-security" class="view">
+          <div class="kpi-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 18px;">
+            <div class="kpi-card">
+              <div class="kpi-label">Prediction Rate Limiter</div>
+              <div class="kpi-value" style="font-size: 18px;" id="secRateLimit">60 req / 60s</div>
+              <div class="kpi-sub">Protects model against probing</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Role Permissions</div>
+              <div class="kpi-value" style="font-size: 18px;" id="secActiveRole">SOC Analyst</div>
+              <div class="kpi-sub" id="secRoleDesc">Can screen transactions and resolve cases</div>
+            </div>
+            <div class="kpi-card">
+              <div class="kpi-label">Audit Trail</div>
+              <div class="kpi-value" style="font-size: 18px;" id="secAuditCount">0 events</div>
+              <div class="kpi-sub">All actions recorded with operator &amp; IP</div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Security Audit Log</h2>
+                <p class="panel-sub">Tracks every transaction check, analyst decision, batch upload, and policy change</p>
+              </div>
+              <button type="button" class="btn btn-sm" id="refreshAuditBtn">Reload Audit Log</button>
+            </div>
+
+            <div class="table-wrap">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Timestamp (UTC)</th>
+                    <th>Actor</th>
+                    <th>Role</th>
+                    <th>Action</th>
+                    <th>Target</th>
+                    <th>Source IP</th>
+                    <th>Details</th>
+                  </tr>
+                </thead>
+                <tbody id="auditBody"></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- View 5: Policy Rules -->
+        <section id="view-settings" class="view">
+          <div class="panel" style="max-width: 720px;">
+            <div class="panel-header">
+              <div>
+                <h2 class="panel-title">Automated Decision Policy</h2>
+                <p class="panel-sub">Set the risk score cutoffs that determine Approve, Manual Review, and Auto-Block</p>
+              </div>
+            </div>
+
+            <form id="settingsForm">
+              <div class="form-grid">
+                <div class="field">
+                  <label for="reviewThresholdInput">Manual Review Threshold (0.05 – 0.98)</label>
+                  <input type="number" id="reviewThresholdInput" step="0.01" min="0.05" max="0.98" required />
+                </div>
+                <div class="field">
+                  <label for="blockThresholdInput">Auto-Block Threshold (0.06 – 0.99)</label>
+                  <input type="number" id="blockThresholdInput" step="0.01" min="0.06" max="0.99" required />
+                </div>
+              </div>
+
+              <div class="meta-strip" style="margin-top: 14px;">
+                <div><span>Below Review Cutoff</span><strong>Auto-Approve</strong></div>
+                <div><span>Between Cutoffs</span><strong>Flag for Manual Review</strong></div>
+                <div><span>At or Above Block Cutoff</span><strong>Auto-Block Transaction</strong></div>
+              </div>
+
+              <div class="form-actions">
+                <button type="submit" class="btn btn-primary write-action" id="savePolicyBtn">Save Policy</button>
+              </div>
+            </form>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Case Inspection Modal -->
+  <div id="caseModal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalTitle" class="panel-title">Transaction Inspection</h2>
+          <p id="modalSub" class="panel-sub mono"></p>
+        </div>
+        <button type="button" class="btn btn-sm" id="closeModalBtn">Close</button>
+      </div>
+      <div class="modal-body">
+        <div class="meta-strip" id="modalMeta"></div>
+
+        <h3 style="font-size: 13px; font-weight: 600; margin-bottom: 6px;">Triggered Security Rules</h3>
+        <div id="modalRules" class="rule-list"></div>
+
+        <form id="modalReviewForm" style="margin-bottom: 16px;">
+          <div class="form-grid">
+            <div class="field">
+              <label for="modalReviewStatus">Analyst Status</label>
+              <select id="modalReviewStatus">
+                <option value="pending">Pending</option>
+                <option value="confirmed_fraud">Confirmed Fraud</option>
+                <option value="false_positive">False Positive (Legitimate)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="modalNotes">Investigation Notes</label>
+              <input type="text" id="modalNotes" maxlength="500" placeholder="Add analyst notes..." />
+            </div>
+          </div>
+          <div class="form-actions" style="margin-top: 12px;">
+            <button type="submit" class="btn btn-primary btn-sm write-action" id="modalUpdateBtn">Update Case</button>
+            <button type="button" class="btn btn-danger btn-sm write-action" id="modalDeleteBtn">Delete Record</button>
+          </div>
+        </form>
+
+        <h3 style="font-size: 13px; font-weight: 600; margin-bottom: 8px;">Feature Vector</h3>
+        <div id="modalFeatures" class="code-block"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}?v=3"></script>
+</body>
+</html>
