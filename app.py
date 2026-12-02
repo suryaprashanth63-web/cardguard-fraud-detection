@@ -12,6 +12,7 @@ from typing import Any
 import joblib
 import pandas as pd
 from flask import Flask, Response, jsonify, render_template, request
+from werkzeug.exceptions import HTTPException
 
 import config
 from db import get_db
@@ -226,6 +227,18 @@ def score_and_build_record(
         "top_signals": top_signals,
         "features": features,
     }
+
+
+@app.errorhandler(Exception)
+def handle_api_exception(exc: Exception):
+    """Return structured JSON errors for API routes instead of HTML 500 pages."""
+    if isinstance(exc, HTTPException):
+        if request.path.startswith("/api/"):
+            return jsonify({"error": exc.description}), exc.code
+        return exc
+    if request.path.startswith("/api/"):
+        return jsonify({"error": str(exc)}), 500
+    raise exc
 
 
 @app.get("/")

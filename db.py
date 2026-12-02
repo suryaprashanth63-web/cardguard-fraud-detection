@@ -408,13 +408,17 @@ class SupabaseStore:
     backend_name = "supabase"
 
     def __init__(self, url: str, key: str) -> None:
-        self.base_url = f"{url}/rest/v1"
+        clean_url = url.strip().rstrip("/")
+        clean_key = key.strip()
+        self.base_url = f"{clean_url}/rest/v1"
         self.headers = {
-            "apikey": key,
-            "Authorization": f"Bearer {key}",
+            "apikey": clean_key,
             "Content-Type": "application/json",
             "Prefer": "return=representation",
         }
+        # Legacy Supabase JWT keys (eyJ...) require Bearer auth; modern sb_secret_/sb_publishable_ keys must only use apikey.
+        if clean_key.count(".") == 2 and not clean_key.startswith("sb_"):
+            self.headers["Authorization"] = f"Bearer {clean_key}"
 
     def _request(self, method: str, path: str, **kwargs: Any) -> Any:
         resp = requests.request(

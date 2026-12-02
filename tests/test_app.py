@@ -196,6 +196,15 @@ class FraudOpsTests(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             train.load_dataset(Path(self._tmpdir.name) / "missing.csv")
 
+    def test_supabase_store_key_headers(self) -> None:
+        modern = fraud_db.SupabaseStore("https://demo.supabase.co/", "sb_secret_abc123")
+        self.assertEqual(modern.base_url, "https://demo.supabase.co/rest/v1")
+        self.assertEqual(modern.headers["apikey"], "sb_secret_abc123")
+        self.assertNotIn("Authorization", modern.headers)
+
+        legacy = fraud_db.SupabaseStore("https://demo.supabase.co", "eyJaaa.bbb.ccc")
+        self.assertEqual(legacy.headers["Authorization"], "Bearer eyJaaa.bbb.ccc")
+
 
 if __name__ == "__main__":
     unittest.main()
