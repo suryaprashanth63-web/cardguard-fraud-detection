@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>CardGuard — Fraud &amp; Cyber Risk Console</title>
-  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}?v=3" />
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}?v=4" />
 </head>
 <body>
   <div class="app-shell">
@@ -40,14 +40,20 @@
 
       <div>
         <div class="operator-box">
-          <label for="operatorName">Active Operator</label>
-          <input type="text" id="operatorName" value="analyst@local" maxlength="64" />
-          <label for="operatorRole">Access Role</label>
-          <select id="operatorRole">
-            <option value="SOC Analyst">SOC Analyst</option>
-            <option value="Senior Fraud Lead">Senior Fraud Lead</option>
-            <option value="Read-Only Auditor">Read-Only Auditor</option>
-          </select>
+          <div class="operator-fields">
+            <div>
+              <label for="operatorName">Active Operator</label>
+              <input type="text" id="operatorName" value="analyst@local" maxlength="64" />
+            </div>
+            <div>
+              <label for="operatorRole">Access Role</label>
+              <select id="operatorRole">
+                <option value="SOC Analyst">SOC Analyst</option>
+                <option value="Senior Fraud Lead">Senior Fraud Lead</option>
+                <option value="Read-Only Auditor">Read-Only Auditor</option>
+              </select>
+            </div>
+          </div>
           <div id="roleSummary" style="font-size: 11px; color: var(--text-muted); margin-top: 2px;">
             Screen &amp; review flagged cases
           </div>
@@ -385,7 +391,7 @@
 
         <!-- View 4: Security & Audit -->
         <section id="view-security" class="view">
-          <div class="kpi-grid" style="grid-template-columns: repeat(3, minmax(0, 1fr)); margin-bottom: 18px;">
+          <div class="kpi-grid kpi-grid-3" style="margin-bottom: 18px;">
             <div class="kpi-card">
               <div class="kpi-label">Prediction Rate Limiter</div>
               <div class="kpi-value" style="font-size: 18px;" id="secRateLimit">60 req / 60s</div>
@@ -512,6 +518,6 @@
     </div>
   </div>
 
-  <script src="{{ url_for('static', filename='js/app.js') }}?v=3"></script>
+  <script src="{{ url_for('static', filename='js/app.js') }}?v=4"></script>
 </body>
 </html>

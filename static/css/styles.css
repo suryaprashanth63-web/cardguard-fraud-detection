@@ -775,6 +775,10 @@ tbody tr:hover {
   margin-bottom: 6px;
 }
 
+.kpi-grid-3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
 @media (max-width: 960px) {
   .app-shell {
     flex-direction: column;
@@ -786,20 +790,45 @@ tbody tr:hover {
     border-right: none;
     border-bottom: 1px solid var(--border);
     padding: 12px 16px;
+    gap: 10px;
+  }
+  .brand {
+    padding: 0 0 10px;
+    margin-bottom: 10px;
   }
   .nav-list {
     flex-direction: row;
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    gap: 6px;
+    padding-bottom: 2px;
+  }
+  .nav-list::-webkit-scrollbar {
+    display: none;
   }
   .nav-btn {
     width: auto;
     white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .operator-box {
+    padding-top: 10px;
+    margin-bottom: 0;
+  }
+  .operator-fields {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
   }
   .sidebar-status {
     display: none;
   }
   .kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kpi-grid-3 {
+    grid-template-columns: 1fr;
   }
   .two-col {
     grid-template-columns: 1fr;
@@ -808,13 +837,39 @@ tbody tr:hover {
 
 @media (max-width: 540px) {
   .content {
-    padding: 16px;
+    padding: 14px;
   }
   .topbar {
-    padding: 12px 16px;
+    padding: 12px 14px;
+  }
+  .topbar-actions {
+    width: 100%;
+  }
+  .topbar-actions .btn {
+    flex: 1;
+  }
+  .panel {
+    padding: 14px;
+  }
+  .kpi-value {
+    font-size: 19px;
+    word-break: break-word;
   }
   .form-grid,
-  .form-grid-3 {
+  .form-grid-3,
+  .meta-strip,
+  .operator-fields {
     grid-template-columns: 1fr;
+  }
+  .form-actions {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .table-controls {
+    flex-direction: column;
+  }
+  .table-controls input,
+  .table-controls select {
+    width: 100%;
   }
 }
